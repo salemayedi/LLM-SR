@@ -216,6 +216,16 @@ class LocalLLM(LLM):
         all_samples = []
         prompt = '\n'.join([self._instruction_prompt, prompt])
         
+        # Determine API provider based on api_model
+        if config.api_model.startswith('deepseek'):
+            return self._draw_samples_deepseek_api(prompt, config)
+        else:
+            return self._draw_samples_openai_api(prompt, config)
+    
+    
+    def _draw_samples_openai_api(self, prompt: str, config: config_lib.Config) -> Collection[str]:
+        all_samples = []
+        
         for _ in range(self._samples_per_prompt):
             while True:
                 try:
@@ -233,6 +243,44 @@ class LocalLLM(LLM):
                     headers = {
                         'Authorization': f"Bearer {os.environ['API_KEY']}",
                         'User-Agent': 'Apifox/1.0.0 (https://apifox.com)',
+                        'Content-Type': 'application/json'
+                    }
+                    conn.request("POST", "/v1/chat/completions", payload, headers)
+                    res = conn.getresponse()
+                    data = json.loads(res.read().decode("utf-8"))
+                    response = data['choices'][0]['message']['content']
+                    
+                    if self._trim:
+                        response = _extract_body(response, config)
+                    
+                    all_samples.append(response)
+                    break
+
+                except Exception:
+                    continue
+        
+        return all_samples
+    
+    
+    def _draw_samples_deepseek_api(self, prompt: str, config: config_lib.Config) -> Collection[str]:
+        all_samples = []
+        
+        for _ in range(self._samples_per_prompt):
+            while True:
+                try:
+                    conn = http.client.HTTPSConnection("api.deepseek.com")
+                    payload = json.dumps({
+                        "max_tokens": 512,
+                        "model": config.api_model,
+                        "messages": [
+                            {
+                                "role": "user",
+                                "content": prompt
+                            }
+                        ]
+                    })
+                    headers = {
+                        'Authorization': f"Bearer {os.environ['API_KEY']}",
                         'Content-Type': 'application/json'
                     }
                     conn.request("POST", "/v1/chat/completions", payload, headers)

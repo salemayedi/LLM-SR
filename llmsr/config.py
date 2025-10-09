@@ -54,6 +54,7 @@ class Config:
        samples_per_prompt (int): Number of hypotheses per prompt
        evaluate_timeout_seconds (int): Hypothesis evaluation timeout
        use_api (bool): API usage flag
+       api_model (str): API model name (e.g., "gpt-3.5-turbo", "gpt-4o", "deepseek-chat", "deepseek-reasoner")
    """
     experience_buffer: ExperienceBufferConfig = dataclasses.field(default_factory=ExperienceBufferConfig)
     num_samplers: int = 1 
