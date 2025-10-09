@@ -1,13 +1,13 @@
 """
-Find the mathematical function skeleton for the MSG dataset, given the input features and target variable. 
+Find the mathematical function skeleton that represents the surrender value of an actuarial tariff specification, given data on Cancellation charge in percent, Premium reserve, Total sum of premium payments, Death benefit, Sum of premium payments until now, Payment period, Contract age, Attained age of the policyholder at the outset of the contract, Tariff premium, State of the underlying contract segment and the type of the underlying contract segment. 
 """
 
 
 import numpy as np
 
 #Initialize parameters
-MAX_NPARAMS = 10
-params = [1.0]*MAX_NPARAMS
+MAX_NPARAMS = 11
+PARAMS_INIT = [1.0]*MAX_NPARAMS
 
 
 @evaluate.run
@@ -16,17 +16,16 @@ def evaluate(data: dict) -> float:
     
     # Load data observations
     inputs, outputs = data['inputs'], data['outputs']
-    # Extract input features (adjust based on your data columns)
-    # Assuming the last column is the target and all others are features
+    x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11 = inputs[:,0], inputs[:,1], inputs[:,2], inputs[:,3], inputs[:,4], inputs[:,5], inputs[:,6], inputs[:,7], inputs[:,8], inputs[:,9], inputs[:,10]
     
     # Optimize parameters based on data
     from scipy.optimize import minimize
     def loss(params):
-        y_pred = equation(*[inputs[:,i] for i in range(inputs.shape[1])], params)
+        y_pred = equation(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, params)
         return np.mean((y_pred - outputs) ** 2)
 
     loss_partial = lambda params: loss(params)
-    result = minimize(loss_partial, [1.0]*MAX_NPARAMS, method='BFGS')
+    result = minimize(loss_partial, PARAMS_INIT, method='BFGS')
     
     # Return evaluation score
     optimized_params = result.x
@@ -40,20 +39,24 @@ def evaluate(data: dict) -> float:
 
 
 @equation.evolve
-def equation(*features, params: np.ndarray) -> np.ndarray:
-    """ Mathematical function for MSG dataset prediction
+def equation(x1: np.ndarray, x2: np.ndarray, x3: np.ndarray, x4: np.ndarray, x5: np.ndarray, x6: np.ndarray, x7: np.ndarray, x8: np.ndarray, x9: np.ndarray, x10: np.ndarray, x11: np.ndarray, params: np.ndarray) -> np.ndarray:
+    """ Mathematical function for surrender value
 
     Args:
-        *features: Variable number of numpy arrays representing input features
+        x1 : Cancellation charge in percent
+        x2 : Premium reserve
+        x3 : Total sum of premium payments. Contains the anticipated premium sum of the payment premiums for the entire period of the contract.
+        x4 : Death benefit / sum assured
+        x5 : Sum of premium payments until now
+        x6 : Payment period
+        x7 : Contract age
+        x8 : Attained age of the policyholder at the outset of the contract
+        x9 : Tariff premium
+        x10 : State of the underlying contract segment.
+        x11 : Type of the underlying contract segment.
         params: Array of numeric constants or parameters to be optimized
 
     Return:
-        A numpy array representing the predicted target variable.
+        A numpy array representing surrender value as the result of applying the mathematical function to the inputs.
     """
-    # Example equation structure - modify based on your domain knowledge
-    # This is a simple template that combines features linearly
-    result = params[0]
-    for i, feature in enumerate(features):
-        if i < MAX_NPARAMS - 1:
-            result = result + params[i+1] * feature
-    return result
+    return params[0] * x1 + params[1] * x2 + params[2] * x3 + params[3] * x4 + params[4] * x5 + params[5] * x6 + params[6] * x7 + params[7] * x8 + params[8] * x9 + params[9] * x10 + params[10] * x11
