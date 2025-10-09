@@ -219,7 +219,26 @@ class LocalLLM(LLM):
         for _ in range(self._samples_per_prompt):
             while True:
                 try:
-                    conn = http.client.HTTPSConnection("api.openai.com")
+                    # Choose provider based on model name; defaults to OpenAI-style
+                    model_name = (config.api_model or "").lower()
+                    is_deepseek = model_name.startswith("deepseek")
+
+                    # Resolve API host and path (both providers use OpenAI-compatible 
+                    # /v1/chat/completions endpoints)
+                    host = "api.deepseek.com" if is_deepseek else "api.openai.com"
+                    path = "/v1/chat/completions"
+
+                    # Resolve API key from environment with sensible fallbacks per provider
+                    def _first_env(keys: list[str]) -> str:
+                        for k in keys:
+                            val = os.environ.get(k)
+                            if val:
+                                return val
+                        raise KeyError(f"Missing API key. Tried environment variables: {', '.join(keys)}")
+
+                    api_key = _first_env(["DEEPSEEK_API_KEY", "API_KEY"]) if is_deepseek else _first_env(["OPENAI_API_KEY", "API_KEY"]) 
+
+                    conn = http.client.HTTPSConnection(host)
                     payload = json.dumps({
                         "max_tokens": 512,
                         "model": config.api_model,
@@ -231,11 +250,11 @@ class LocalLLM(LLM):
                         ]
                     })
                     headers = {
-                        'Authorization': f"Bearer {os.environ['API_KEY']}",
-                        'User-Agent': 'Apifox/1.0.0 (https://apifox.com)',
+                        'Authorization': f"Bearer {api_key}",
+                        'User-Agent': 'LLM-SR/1.0',
                         'Content-Type': 'application/json'
                     }
-                    conn.request("POST", "/v1/chat/completions", payload, headers)
+                    conn.request("POST", path, payload, headers)
                     res = conn.getresponse()
                     data = json.loads(res.read().decode("utf-8"))
                     response = data['choices'][0]['message']['content']

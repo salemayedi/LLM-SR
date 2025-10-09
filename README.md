@@ -89,25 +89,35 @@ For more example scripts, check `run_llmsr.sh`.
 
 
 ## API Runs (Closed LLMs)
-To run LLM-SR with the OpenAI GPT API, use the following command: 
+You can run LLM-SR with OpenAI or DeepSeek chat APIs. Both follow an OpenAI-compatible interface.
 
 ```
-export API_KEY=[YOUR_API_KEY_HERE]
+# OpenAI example
+export OPENAI_API_KEY=[YOUR_OPENAI_API_KEY]
 
 python main.py --use_api True \
                    --api_model "gpt-3.5-turbo" \
                    --problem_name [PROBLEM_NAME] \
                    --spec_path [SPEC_PATH] \
                    --log_path [LOG_PATH]
+
+# DeepSeek example (uses api.deepseek.com)
+export DEEPSEEK_API_KEY=[YOUR_DEEPSEEK_API_KEY]
+
+python main.py --use_api True \
+                   --api_model "deepseek-chat" \
+                   --problem_name [PROBLEM_NAME] \
+                   --spec_path [SPEC_PATH] \
+                   --log_path [LOG_PATH]
 ```
 
-* Replace `[YOUR_API_KEY_HERE]` with your actual OpenAI API key to set your API key as an environment variable. 
+- `--use_api True`: Enables API usage instead of local Hugging Face models
+- `--api_model`: Sets the model. If it starts with `deepseek`, requests go to DeepSeek; otherwise OpenAI is used.
+- API keys: The code checks provider-specific env vars first and then `API_KEY` as a fallback.
+  - OpenAI: `OPENAI_API_KEY` (fallback: `API_KEY`)
+  - DeepSeek: `DEEPSEEK_API_KEY` (fallback: `API_KEY`)
 
-* `--use_api True`: Enables the use of the OpenAI API instead of local LLMs from Hugging Face
-
-* `--api_model`: Specifies the GPT model to use (e.g., "gpt-3.5-turbo", "gpt-4o")
-
-* `--problem_name`, `--spec_path`, `--log_path`: Set these as in the local runs section
+- `--problem_name`, `--spec_path`, `--log_path`: Same as local runs
 
 
 
