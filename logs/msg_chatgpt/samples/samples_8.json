@@ -1,0 +1,5 @@
+{
+  "sample_order": 8,
+  "score": -789012.45,
+  "function": "    base = params[0] * x2\n    adjustment = params[1] * x1\n    return base - adjustment"
+}

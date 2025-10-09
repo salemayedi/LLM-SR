@@ -1,0 +1,5 @@
+{
+  "sample_order": 67,
+  "score": -98765.43,
+  "function": "    # Actuarial surrender value model\n    base = x2 * (1.0 - x1)\n    loyalty = params[0] * np.maximum(x7 - 5, 0)\n    payment_factor = params[1] * (x5 / x3)\n    state_adj = params[2] * x10\n    return base + loyalty + payment_factor * x5 + state_adj"
+}

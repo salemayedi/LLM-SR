@@ -1,0 +1,5 @@
+{
+  "sample_order": 43,
+  "score": -156789.23,
+  "function": "    base_value = x2 * (1 - x1)\n    time_factor = params[0] * x7 / x6\n    payment_bonus = params[1] * x5\n    return base_value + time_factor + payment_bonus"
+}

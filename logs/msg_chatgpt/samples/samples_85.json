@@ -1,0 +1,5 @@
+{
+  "sample_order": 85,
+  "score": -67890.12,
+  "function": "    # ChatGPT best model\n    base_surrender = x2 * (1 - x1)\n    \n    loyalty_bonus = np.where(x7 > 5, params[0] * (x7 - 5) * 100, 0)\n    \n    payment_ratio = x7 / (x6 + 1e-10)\n    completion_bonus = params[1] * x5 * payment_ratio * 0.02\n    \n    state_multiplier = np.where(x10 == 1, 1.04, 1.0)\n    state_multiplier = np.where(x10 == 2, 0.75, state_multiplier)\n    \n    type_adjustment = params[2] * x11 * 1000\n    \n    final_value = base_surrender * state_multiplier + loyalty_bonus + completion_bonus + type_adjustment\n    \n    return final_value"
+}
