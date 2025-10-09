@@ -1,0 +1,5 @@
+{
+  "sample_order": 23,
+  "score": -234567.45,
+  "function": "    # Enhanced model with contract state\n    base_surrender = x2 * (1 - x1)\n    loyalty_bonus = params[0] * np.maximum(x7 - 5, 0)\n    completion_factor = (x5 / (x3 + 1e-10))\n    state_adjustment = params[1] * (x10 == 1) - params[2] * (x10 == 2)\n    return base_surrender + loyalty_bonus + params[3] * completion_factor * x5 + state_adjustment"
+}

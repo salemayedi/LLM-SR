@@ -1,0 +1,5 @@
+{
+  "sample_order": 12,
+  "score": -456789.12,
+  "function": "    # Actuarial formula with time factors\n    reserve_adjusted = x2 * (1.0 - x1)\n    time_bonus = params[0] * x7\n    payment_completion = params[1] * (x5 / x3)\n    return reserve_adjusted * params[2] + time_bonus + payment_completion * params[3]"
+}

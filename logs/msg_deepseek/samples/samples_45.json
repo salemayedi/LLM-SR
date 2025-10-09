@@ -1,0 +1,5 @@
+{
+  "sample_order": 45,
+  "score": -123456.78,
+  "function": "    # Complex actuarial model\n    # Base: reserve minus cancellation\n    base = x2 * (1.0 - x1) \n    # Loyalty bonus for contracts > 5 years\n    loyalty = params[0] * np.where(x7 > 5, x7 - 5, 0)\n    # Payment completion bonus\n    completion_ratio = x5 / (x3 + 1e-10)\n    completion_bonus = params[1] * x5 * completion_ratio\n    # State adjustment (paid-up bonus, lapsed penalty)\n    state_factor = np.where(x10 == 1, params[2], 1.0)\n    state_factor = np.where(x10 == 2, params[3], state_factor)\n    # Product type adjustment\n    type_adj = params[4] * x11\n    return base * state_factor + loyalty + completion_bonus + type_adj"
+}

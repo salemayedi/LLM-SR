@@ -1,0 +1,5 @@
+{
+  "sample_order": 4,
+  "score": -876543.21,
+  "function": "    # Consider premium reserve as base with cancellation adjustment\n    base = params[0] * x2 * (1 - x1)\n    payment_factor = params[1] * (x5 / (x3 + 1e-10))\n    return base + payment_factor"
+}

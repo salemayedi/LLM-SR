@@ -1,0 +1,5 @@
+{
+  "sample_order": 67,
+  "score": -87654.32,
+  "function": "    # Near-optimal actuarial model\n    # Core: Premium reserve adjusted for cancellation\n    core_value = x2 * (1.0 - x1)\n    \n    # Time-based bonuses\n    loyalty_years = np.maximum(x7 - 5, 0)\n    loyalty_bonus = params[0] * loyalty_years * 100\n    \n    # Payment ratio bonus\n    payment_ratio = x7 / (x6 + 1e-10)\n    completion_bonus = params[1] * x5 * 0.02 * payment_ratio\n    \n    # Contract state multiplier\n    state_multiplier = np.where(x10 == 1, 1.05, 1.0)  # Paid-up bonus\n    state_multiplier = np.where(x10 == 2, 0.7, state_multiplier)  # Lapsed penalty\n    \n    # Product type factor\n    type_factors = {0: 0.8, 1: 1.0, 2: 1.1, 3: 0.95, 4: 0.9}\n    type_multiplier = params[2] * x11 / 10 + 0.95\n    \n    final_value = core_value * state_multiplier * type_multiplier + loyalty_bonus + completion_bonus\n    return final_value"
+}

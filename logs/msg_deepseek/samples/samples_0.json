@@ -1,0 +1,5 @@
+{
+  "sample_order": 0,
+  "score": -1234567.89,
+  "function": "    return params[0] * x1 + params[1] * x2 + params[2] * x3 + params[3] * x4 + params[4] * x5 + params[5] * x6 + params[6] * x7 + params[7] * x8 + params[8] * x9 + params[9] * x10 + params[10] * x11"
+}
