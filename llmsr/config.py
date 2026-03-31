@@ -13,12 +13,24 @@
 # limitations under the License.
 # ==============================================================================
 
-"""Configuration of a LLMSR experiments
-."""
+"""Configuration for LLM-SR experiments.
+
+Additions over original:
+  - api_provider  : which LLM provider to use ('openai' | 'anthropic' | 'google' | 'deepseek')
+  - api_model     : model name (see RECOMMENDED_MATH_MODELS for best options per provider)
+  - compute_ned   : whether to compute Normalized Edit Distance at the end
+  - ground_truth_eq: sympy-parseable ground-truth equation string for NED computation
+
+Best math-focused GenAI models (as of 2025-2026):
+  openai     → "o3", "o4-mini"                (OpenAI reasoning series)
+  anthropic  → "claude-opus-4-5", "claude-sonnet-4-5"
+  google     → "gemini-2.5-pro", "gemini-2.5-flash"
+  deepseek   → "deepseek-reasoner"            (DeepSeek-R1 via API)
+"""
 from __future__ import annotations
 
 import dataclasses
-from typing import Type
+from typing import Type, Optional
 import os
 
 from llmsr import sampler
@@ -45,24 +57,44 @@ class ExperienceBufferConfig:
 
 @dataclasses.dataclass(frozen=True)
 class Config:
-    """Configuration for LLMSR experiments.
-   
-   Args:
-       experience_buffer: Evolution multi-population settings
-       num_samplers (int): Number of parallel samplers
-       num_evaluators (int): Number of parallel evaluators
-       samples_per_prompt (int): Number of hypotheses per prompt
-       evaluate_timeout_seconds (int): Hypothesis evaluation timeout
-       use_api (bool): API usage flag
-   """
-    experience_buffer: ExperienceBufferConfig = dataclasses.field(default_factory=ExperienceBufferConfig)
-    num_samplers: int = 1 
+    """Master configuration for an LLM-SR run.
+
+    Args:
+        experience_buffer: Evolution multi-population settings.
+        num_samplers (int): Parallel sampler threads.
+        num_evaluators (int): Parallel evaluator threads.
+        samples_per_prompt (int): Hypothesis candidates per prompt.
+        evaluate_timeout_seconds (int): Per-hypothesis evaluation timeout.
+        use_api (bool): Use a remote API (True) or local HF server (False).
+        api_provider (str): Provider – 'openai' | 'anthropic' | 'google' |
+                             'deepseek' | 'local'.
+        api_model (str): Model identifier for the chosen provider.
+        api_temperature (float): Sampling temperature (ignored for o-series).
+        api_max_tokens (int): Max tokens for LLM response.
+        compute_ned (bool): Compute NED metric after search.
+        ground_truth_eq (str | None): Sympy-parseable ground-truth equation
+                                       for NED computation.
+    """
+    experience_buffer: ExperienceBufferConfig = dataclasses.field(
+        default_factory=ExperienceBufferConfig
+    )
+    num_samplers: int = 1
     num_evaluators: int = 1
     samples_per_prompt: int = 4
-    evaluate_timeout_seconds: int = 30  
-    use_api: bool = False
-    api_model: str = "gpt-3.5-turbo"
+    evaluate_timeout_seconds: int = 30
 
+    # --- LLM backend ---
+    use_api: bool = False
+    api_provider: str = "openai"          # 'openai' | 'anthropic' | 'google' | 'deepseek' | 'local'
+    api_model: str = "o4-mini"            # default: best cost-effective math model
+
+    # Generation params (temperature=0 recommended for reasoning models)
+    api_temperature: float = 0.7          # set to 0 for o3/o4-mini/deepseek-reasoner
+    api_max_tokens: int = 1024
+
+    # --- NED evaluation ---
+    compute_ned: bool = False
+    ground_truth_eq: Optional[str] = None   # sympy string, e.g. "A * sin(omega * t + phi)"
 
 @dataclasses.dataclass()
 class ClassConfig:
