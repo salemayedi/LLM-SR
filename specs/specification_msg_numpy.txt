@@ -1,0 +1,62 @@
+"""
+Find the mathematical function skeleton that represents the surrender value of an actuarial tarrif specification, given data on Cancellation charge in percent, Premium reserve, Total sum of premium payments, Death benefit, Sum of premium payments until now, Payment period, Contract age, Attained age of the policyholder at the outset of the contract, Tarif premium, State of the underlying contract segment and the type of the underlying contract segment.. 
+"""
+
+
+import numpy as np
+
+#Initialize parameters
+MAX_NPARAMS = 11
+PRAMS_INIT = [1.0]*MAX_NPARAMS
+
+
+@evaluate.run
+def evaluate(data: dict) -> float:
+    """ Evaluate the equation on data observations."""
+    
+    # Load data observations
+    inputs, outputs = data['inputs'], data['outputs']
+    x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11 = inputs[:,0], inputs[:,1], inputs[:,2], inputs[:,3], inputs[:,4], inputs[:,5], inputs[:,6], inputs[:,7], inputs[:,8], inputs[:,9], inputs[:,10], inputs[:,11]
+    
+    # Optimize parameters based on data
+    from scipy.optimize import minimize
+    def loss(params):
+        y_pred = equation(x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, params)
+        return np.mean((y_pred - outputs) ** 2)
+
+    loss_partial = lambda params: loss(params)
+    result = minimize(loss_partial, [1.0]*MAX_NPARAMS, method='BFGS')
+    
+    # Return evaluation score
+    optimized_params = result.x
+    loss = result.fun
+
+    if np.isnan(loss) or np.isinf(loss):
+        return None
+    else:
+        return -loss
+
+
+
+@equation.evolve
+def equation(x1: np.ndarray, x2: np.ndarray, x3: np.ndarray, x4: np.ndarray, x5: np.ndarray, x6: np.ndarray, x7: np.ndarray, x8: np.ndarray, x9: np.ndarray, x10: np.ndarray, x11: np.ndarray, params: np.ndarray) -> np.ndarray:
+    """ Mathematical function for surrender value
+
+    Args:
+        x1 : Cancellation charge in percent
+        x2 : Premium reserve
+        x3 : Total sum of premium payments. Contains the anticipated premium sum of the payment premiums for the entire period of the contract.
+        x4 : Death benefit / sum assured
+        x5 : Sum of premium payments until now
+        x6 : Payment period
+        x7 : Contract age
+        x8 : Attained age of the policyholder at the outset of the contract
+        x9 : Tarif premium
+        x10 : State of the underlying contract segment.
+        x11 : Type of the underlying contract segment.
+        params: Array of numeric constants or parameters to be optimized
+
+    Return:
+        A numpy array representing surrender value as the result of applying the mathematical function to the inputs.
+    """
+    return params[0] * x1 + params[1] * x2 + params[2] * x3 + params[3] * x4 + params[4] * x5 + params[5] * x6 + params[6] * x7 + params[7] * x8 + params[8] * x9 + params[9] * x10 + params[10] * x11

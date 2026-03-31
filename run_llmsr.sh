@@ -20,7 +20,8 @@
 # python main.py --use_api True --api_model "gpt-4o" --problem_name stressstrain --spec_path ./specs/specification_stressstrain_numpy.txt --log_path ./logs/stressstrain_gpt4o
 
 
-
+# MSG
+# python main.py --use_api True --api_model "gpt-3.5-turbo" --problem_name msg --spec_path ./specs/specification_msg_numpy.txt --log_path ./logs/msg_gpt3.5
 
 
 ################ LLMSR with LOCAL LLM ################
