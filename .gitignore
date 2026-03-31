@@ -1,0 +1,6 @@
+*.pyc
+*pyc
+*.csv
+*csv
+logs/*
+*logs
