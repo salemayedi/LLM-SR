@@ -1,152 +1,266 @@
-# `LLM-SR`: Scientific Equation Discovery and Symbolic Regression via Programming with LLMs
+# LLM-SR — Adapted for Best GenAI Math Models + NED Metric + Piecewise Search
 
-[![Paper](https://img.shields.io/badge/arXiv-2404.18400-b31b1b.svg)](https://arxiv.org/abs/2404.18400)
-[![Data](https://img.shields.io/github/directory-file-count/deep-symbolic-mathematics/LLM-SR/data?label=Data%20Files&style=flat-square)](./data/)
-![GitHub Repo stars](https://img.shields.io/github/stars/deep-symbolic-mathematics/LLM-SR?style=social)
+This is an adaptation of [LLM-SR (ICLR 2025 Oral)](https://github.com/salemayedi/LLM-SR) with the following additions:
 
+1. **Multi-provider GenAI support** — OpenAI, Anthropic, Google, DeepSeek.
+2. **Normalized Edit Distance (NED)** — structural equation similarity from the [SRSD benchmark](https://github.com/omron-sinicx/srsd-benchmark).
+3. **Piecewise / conditional search** — explicit support for discovering equations with `np.where` / `np.maximum` branching.
+4. **Bug fix** — dataset loading now uses column name instead of position, so `y` can be anywhere in the CSV.
 
-Official Implementation of paper [LLM-SR: Scientific Equation Discovery via Programming with Large Language Models](https://arxiv.org/abs/2404.18400) **(ICLR 2025 Oral)**.
+---
 
+## File Overview
 
-## Updates
-- Our recent more comprehensive benchmark [LLM-SRBench: A New Benchmark for Scientific Equation Discovery with Large Language Models](https://arxiv.org/abs/2504.10415) **(to appear at ICML 2025 as Oral)** is released following this work to effectively test LLM-based scientific equation discovery methods beyond memorization. Check out the benchmark data on [huggingface](https://huggingface.co/datasets/nnheui/llm-srbench) and evaluation codes [here](https://github.com/deep-symbolic-mathematics/llm-srbench).
+| File | Status | What changed |
+|------|--------|-------------|
+| `main.py` | **Updated** | Bug fix (column name loading); `--target_col`, `--allow_conditionals`, `--conditional_hint` CLI args; passes new fields to `Config`; calls `apply_all_patches()` before pipeline |
+| `llmsr/config.py` | **Updated** | New fields: `api_provider`, `api_temperature`, `api_max_tokens`, `compute_ned`, `ground_truth_eq`, `allow_conditionals`, `conditional_hint`; updated model names |
+| `llmsr/sampler.py` | **Updated** | Multi-provider dispatch: `_call_openai`, `_call_anthropic`, `_call_google`, `_call_deepseek` |
+| `llmsr/ned_metric.py` | **Updated** | Added `np.where→Piecewise`, `np.maximum→Max`, `np.minimum→Min`; multi-line return extractor for piecewise bodies |
+| `llmsr_patches.py` | **New** | Runtime monkey-patches: evaluator branching penalty (×0.85 for smooth formulas) + buffer example filter; self-test included |
+| `specs/specification_surrender_value.txt` | **New** | Specification for the insurance surrender value dataset with 3-branch skeleton |
+| `requirements.txt` | **Updated** | Added `openai`, `anthropic`, `google-generativeai`, `sympy`, `zss` |
+| `run_llmsr.sh` | **Updated** | Example commands for all providers including piecewise flags |
 
+---
 
+## Recommended Models
 
-## Overview
-In this paper, we introduce **LLM-SR**, a novel approach for scientific equation discovery and symbolic regression that leverages strengths of Large Language Models (LLMs). LLM-SR combines **LLMs' scientific knowledge** and **code generation** capabilities with **evolutionary search** to discover accurate and interpretable equations from data. The method represents equations as program skeletons, allowing for flexible hypothesis generation guided by domain-specific priors. Experiments on custom benchmark problems across physics, biology, and materials science demonstrate LLM-SR's superior performance compared to state-of-the-art symbolic regression methods, particularly in out-of-domain generalization. The paper also highlights the limitations of common benchmarks and proposes new, challenging datasets for evaluating LLM-based equation discovery methods.
+| Provider | Model | Notes |
+|----------|-------|-------|
+| **OpenAI** | `o3` | Highest reasoning capability; set `--api_temperature 0` |
+| **OpenAI** | `o4-mini` | Best cost/math balance; set `--api_temperature 0` |
+| **Anthropic** | `claude-sonnet-4-6` | Fast, strong at code + math |
+| **Anthropic** | `claude-opus-4-6` | Highest Anthropic capability |
+| **Google** | `gemini-2.5-pro` | Strong math, large context window |
+| **DeepSeek** | `deepseek-reasoner` | R1-based; excellent math, very low cost; set `--api_temperature 0` |
 
-
-![LLMSR-viz](./images/LLMSR.jpg)
+---
 
 ## Installation
 
-To run the code, create a conda environment and install the dependencies provided in the `requirements.txt` or `environment.yml`:
-
-```
+```bash
 conda create -n llmsr python=3.11.7
 conda activate llmsr
 pip install -r requirements.txt
 ```
 
-or 
+Set your API key before running:
 
-```
-conda env create -f environment.yml
-conda activate llmsr
-```
-
-Note: Requires Python ≥ 3.9
-
-
-## Datasets
-Benchmark datasets studied in this paper are provided in the [data/](./data) directory. For details on datasets and generation settings, please refer to [paper](https://arxiv.org/abs/2404.18400).
-
-
-## Local Runs (Open-Source LLMs)
-
-### Start the local LLM Server
-
-First, start the local LLM engine from huggingface models by using the `bash run_server.sh` script or running the following command: 
-
-```
-cd llm_engine
-
-python engine.py --model_path mistralai/Mixtral-8x7B-Instruct-v0.1 \
-                    --gpu_ids [GPU_ID]  \
-                    --port [PORT_ID] --quantization
+```bash
+export OPENAI_API_KEY=sk-...
+export ANTHROPIC_API_KEY=sk-ant-...
+export GOOGLE_API_KEY=AIza...
+export DEEPSEEK_API_KEY=...
 ```
 
-* Set `gpu_ids` and `port` parameters based on your server availability
+---
 
-* Change `model_path` to use a different open-source model from Hugging Face
-
-* `quantization` activates efficient inference of LLM with quantization on GPUs
-
-* Control quantization level with `load_in_4bit` and `load_in_8bit` parameters in [engine.py](./llm_engine/engine.py)
-
-
-
-### Run LLM-SR on Local Server
-After activating the local LLM server, run the LLM-SR framework on your dataset with the `run_llmsr.sh` script or running the following command: 
+## Project Layout
 
 ```
-python main.py --problem_name [PROBLEM_NAME] \
-                   --spec_path [SPEC_PATH] \
-                   --log_path [LOG_PATH]
+your_project/
+├── main.py                                   ← entry point
+├── llmsr_patches.py                          ← piecewise patches (put here, next to main.py)
+├── run_llmsr.sh
+├── requirements.txt
+├── data/
+│   └── <problem_name>/
+│       └── train.csv                         ← y can be any column
+├── specs/
+│   └── specification_<problem_name>.txt
+├── logs/
+└── llmsr/                                    ← original LLM-SR package
+    ├── __init__.py
+    ├── config.py                             ← updated
+    ├── sampler.py                            ← updated
+    ├── evaluator.py                          ← original (patched at runtime)
+    ├── buffer.py                             ← original (patched at runtime)
+    ├── pipeline.py                           ← original
+    └── ned_metric.py                         ← updated
 ```
 
-* Update the `port` id in the url in [sampler.py](./llmsr/sampler.py) to match the LLM server port
+---
 
-* `problem_name` refers to the target problem and dataset in [data/](./data)
+## Quick Start
 
-* `spec_path` refers to the initial prompt specification file path in [spec/](./specs) 
+### Standard run (any provider)
+```bash
+# OpenAI o3
+export OPENAI_API_KEY=sk-...
+python main.py \
+  --use_api True --api_provider openai --api_model o3 --api_temperature 0 \
+  --problem_name oscillator1 \
+  --spec_path specs/specification_oscillator1.txt \
+  --target_col y \
+  --log_path ./logs/osc1_o3 \
+  --compute_ned \
+  --ground_truth_eq "A * sin(omega * t + phi)"
 
-* Available problem names for datasets: `oscillator1`, `oscillator2`, `bactgrow`, `stressstrain`
+# DeepSeek-R1 (best math at lowest cost)
+export DEEPSEEK_API_KEY=...
+python main.py \
+  --use_api True --api_provider deepseek --api_model deepseek-reasoner --api_temperature 0 \
+  --problem_name oscillator1 \
+  --spec_path specs/specification_oscillator1.txt \
+  --target_col y \
+  --log_path ./logs/osc1_deepseek
 
-For more example scripts, check `run_llmsr.sh`. 
+# Anthropic Claude Sonnet 4.6
+export ANTHROPIC_API_KEY=sk-ant-...
+python main.py \
+  --use_api True --api_provider anthropic --api_model claude-sonnet-4-6 \
+  --problem_name oscillator1 \
+  --spec_path specs/specification_oscillator1.txt \
+  --target_col y \
+  --log_path ./logs/osc1_claude
+```
 
+### Piecewise / conditional formula
+Use this when the ground truth has branches (e.g. `np.where`, `np.maximum`):
 
+```bash
+export ANTHROPIC_API_KEY=sk-ant-...
 
-## API Runs (Closed LLMs)
-To run LLM-SR with the OpenAI GPT API, use the following command: 
+HINT="x9 is binary (0=full surrender, 1=partial). x10 is contract type (1,5,8,14).
+  Branch A — x9=1 or x10 in {5,8}: y = 0.98*x1.
+  Branch B — x9=0, x10=14: y = 0.975*x1.
+  Branch C — x9=0, x10=1: y = max(x1*(1-x0), x3-x4). Use np.where() and np.maximum()."
+
+python main.py \
+  --use_api True --api_provider anthropic --api_model claude-sonnet-4-6 \
+  --problem_name surrender_value \
+  --spec_path specs/specification_surrender_value.txt \
+  --target_col y \
+  --allow_conditionals \
+  --conditional_hint "$HINT" \
+  --log_path ./logs/sv_claude \
+  --compute_ned \
+  --ground_truth_eq "Piecewise((x1*0.98,(x9>0)|(x10>1)),(Max(x1*(1-x0),x3-x4),True))"
+```
+
+---
+
+## Bug Fix: Column Name Loading
+
+The original LLM-SR code loaded the dataset positionally:
+```python
+data = np.array(df)
+X = data[:, :-1]   # all columns except last
+y = data[:, -1]    # ASSUMES y is the last column — silently wrong otherwise
+```
+
+The fix selects by name:
+```python
+feature_cols = [c for c in df.columns if c != args.target_col]
+X = df[feature_cols].to_numpy(dtype=float)
+y = df[args.target_col].to_numpy(dtype=float)
+```
+
+Pass `--target_col y` (default) or `--target_col <name>` to specify your target column.
+
+---
+
+## Piecewise / Conditional Search
+
+When the ground truth has branches controlled by categorical or binary variables,
+pass `--allow_conditionals`. This activates four layers of support:
+
+### Layer 1 — Conditional preamble injected before the spec
+The LLM sees this at the top of every prompt:
+```
+# SEARCH SPACE CONSTRAINT — Piecewise / conditional equations required
+# You MUST use: np.where(condition, a, b)  /  np.maximum(a, b)
+# Do NOT write a single smooth formula.
+# [your --conditional_hint text here]
+```
+
+### Layer 2 — `--conditional_hint`
+Describe which variable drives the split and what each branch computes.
+The more precise this is, the faster the search converges.
+
+### Layer 3 — Specification skeleton
+Write a `return np.where(...)` skeleton in your spec file so the LLM
+has a concrete starting point.
+
+### Layer 4 — `llmsr_patches.py` (applied automatically)
+- **Evaluator patch**: wraps `Sandbox.run()` — smooth formulas (no `np.where`) scored ×0.85 before the score reaches the buffer
+- **Buffer patch**: wraps `ExperienceBuffer.get_prompt()` — filters examples to `np.where`-containing ones; falls back to all if none exist yet
+
+To verify the patches work without running a full experiment:
+```bash
+python llmsr_patches.py   # self-test with mock objects, no API needed
+```
+
+---
+
+## NED Metric
+
+**Normalized Edit Distance** measures structural similarity between the discovered equation
+and the ground truth using tree edit distance over sympy expression trees.
 
 ```
-export API_KEY=[YOUR_API_KEY_HERE]
+NED = tree_edit_distance(T_pred, T_gt) / max(|T_pred|, |T_gt|)
 
-python main.py --use_api True \
-                   --api_model "gpt-3.5-turbo" \
-                   --problem_name [PROBLEM_NAME] \
-                   --spec_path [SPEC_PATH] \
-                   --log_path [LOG_PATH]
+  0 = structurally identical
+  1 = maximally different
 ```
 
-* Replace `[YOUR_API_KEY_HERE]` with your actual OpenAI API key to set your API key as an environment variable. 
+All numeric constants are collapsed to `const`. `np.where` converts to sympy `Piecewise`,
+`np.maximum` to `Max` — so piecewise equations are compared correctly.
 
-* `--use_api True`: Enables the use of the OpenAI API instead of local LLMs from Hugging Face
+### Integrated (at end of run)
+```bash
+# Standard equation:
+--compute_ned --ground_truth_eq "A * sin(omega * t + phi)"
 
-* `--api_model`: Specifies the GPT model to use (e.g., "gpt-3.5-turbo", "gpt-4o")
+# Piecewise equation:
+--compute_ned --ground_truth_eq "Piecewise((x1*0.98,(x9>0)|(x10>1)),(Max(x1*(1-x0),x3-x4),True))"
+```
 
-* `--problem_name`, `--spec_path`, `--log_path`: Set these as in the local runs section
+### Post-hoc (Python API)
+```python
+from llmsr.ned_metric import compute_ned, compute_ned_from_func_body
 
+# From two sympy strings:
+ned = compute_ned("A * sin(omega * x + phi)", "A * cos(omega * x)")
+print(ned)   # e.g. 0.333
 
+# From a raw LLM-SR numpy function body (handles multi-line np.where):
+body = """
+    return np.where(
+        (x9 == 1) | (x10 == 5),
+        0.98 * x1,
+        np.maximum(x1*(1-x0), x3-x4)
+    )
+"""
+ned = compute_ned_from_func_body(body, "Piecewise((x1*const,x9>0),(Max(x1*(1-x0),x3-x4),True))")
+print(ned)
+```
 
-## Runs with Torch Hypothesis Optimizer
+---
 
-Most specifications in [specs/](./specs) use equation program skeleton in `numpy` templates with `scipy BFGS` optimizer. LLM-SR can also leverage direct and differentiable optimizers for equation discovery. We provide specifications for the Oscillation 2 example using `torch` templates with `Adam` optimizer [here](./specs/specification_oscillator2_torch.txt).
+## Adding a New Dataset
 
-Note: We observed slightly better performance from `numpy+BFGS` compared to `torch+Adam`, mainly due to better proficiency of current LLM backbones in numpy generation.
+1. **Save your CSV** — `y` can be any column:
+   ```
+   data/<problem_name>/train.csv
+   ```
 
+2. **Write a specification file** — `specs/specification_<problem_name>.txt`:
+   - Describe every variable clearly
+   - If the formula is piecewise, include the branch structure in the docstring
+   - Provide a skeleton `equation(inputs)` function
 
-## Configuration 
+3. **Run with `--target_col y`** to avoid the column-order bug
 
-The above commands use default pipeline parameters. To change parameters for experiments, refer to [config.py](./llmsr/config.py).
+4. **Add `--allow_conditionals`** if branches exist, plus `--conditional_hint`
 
+5. **Evaluate with `--compute_ned`** for structural quality beyond R²
 
+---
 
-## Citation
-Read our [paper](https://arxiv.org/abs/2404.18400) for more information about the setup (or contact us ☺️)). If you find our paper or the repo helpful, please cite us with
-<pre>
-@article{shojaee2024llm,
-  title={Llm-sr: Scientific equation discovery via programming with large language models},
-  author={Shojaee, Parshin and Meidani, Kazem and Gupta, Shashank and Farimani, Amir Barati and Reddy, Chandan K},
-  journal={arXiv preprint arXiv:2404.18400},
-  year={2024}
-}
-</pre>
+## Credits
 
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=deep-symbolic-mathematics/LLM-SR&type=Date)](https://www.star-history.com/#deep-symbolic-mathematics/LLM-SR&Date)
-
-
-
-## License 
-This repository is licensed under MIT licence.
-
-This work is built on top of other open source projects, including [FunSearch](https://github.com/google-deepmind/funsearch), [PySR](https://github.com/MilesCranmer/PySR), and [Neural Symbolic Regression that scales](https://github.com/SymposiumOrganization/NeuralSymbolicRegressionThatScales). We thank the original contributors of these works for open-sourcing their valuable source codes. 
-
-
-## Contact Us
-For any questions or issues, you are welcome to open an issue in this repo, or contact us at parshinshojaee@vt.edu, and mmeidani@andrew.cmu.edu .
+- Original LLM-SR: Shojaee et al., ICLR 2025 — https://github.com/deep-symbolic-mathematics/LLM-SR
+- NED metric: Matsubara et al., DMLR 2024 — https://github.com/omron-sinicx/srsd-benchmark
