@@ -1,0 +1,101 @@
+"""
+Insurance Policy Surrender Value — Symbolic Regression Specification
+=====================================================================
+
+TASK:
+  Discover a symbolic, human-readable equation that predicts the surrender
+  value (y) of an insurance policy from its features.
+
+  The ground-truth formula is PIECEWISE — different branches apply to
+  different contract types and surrender modes.  You must use np.where()
+  or np.maximum() to express these branches.  A single smooth formula
+  will not achieve a good fit.
+
+─────────────────────────────────────────────────────────────────────────────
+VARIABLES:
+  inputs['x0']  : Annual technical interest rate (float, 0.020 – 0.043)
+  inputs['x1']  : Mathematical reserve / provision (€, primary value driver)
+  inputs['x2']  : Discretionary profit-sharing bonus (€, can be 0)
+  inputs['x3']  : Guaranteed future reserve (€, always ≥ x1 roughly)
+  inputs['x4']  : Additional bonus reserve (€, can be 0)
+  inputs['x5']  : Reference age at policy issue (int, 28–35)
+  inputs['x6']  : Current insured age band (int, 25–34)
+  inputs['x7']  : Elapsed policy duration in years (int, 15–37)
+  inputs['x8']  : Annual death/disability rider premium (€, can be 0)
+  inputs['x9']  : Surrender mode — 0 = full surrender, 1 = partial (binary)
+  inputs['x10'] : Contract type — 1, 5, 8, or 14 (categorical integer)
+
+TARGET:
+  y : Surrender value in euros (float, range €52 – €15,839)
+
+─────────────────────────────────────────────────────────────────────────────
+KNOWN STRUCTURE (domain knowledge — use this to guide your search):
+
+  Branch A — Partial surrender (x9 = 1) OR contract types 5 or 8 (x10 in {5, 8}):
+    y = 0.98 * x1
+    The policyholder receives 98% of their mathematical reserve.
+    This is an almost exact relationship (R² ≈ 1.0).
+
+  Branch B — Full surrender (x9 = 0), contract type 14 (x10 = 14):
+    y ≈ 0.975 * x1
+    Slightly lower rate than Branch A.
+
+  Branch C — Full surrender (x9 = 0), contract type 1 (x10 = 1):
+    y = max(x1 * (1 - x0),  x3 - x4)
+    The surrender value is the HIGHER of:
+      • The discounted reserve:       x1 * (1 - x0)
+      • The guaranteed minimum floor: x3 - x4
+    Use np.maximum(x1*(1-x0), x3-x4) for this branch.
+    Some rows show an additional bonus component — explore further.
+
+  Recommended skeleton:
+    return np.where(
+        (x9 == 1) | (x10 == 5) | (x10 == 8),   # Branch A
+        0.98 * x1,
+        np.where(
+            x10 == 14,                            # Branch B
+            0.975 * x1,
+            np.maximum(x1*(1-x0), x3-x4)         # Branch C
+        )
+    )
+
+─────────────────────────────────────────────────────────────────────────────
+"""
+
+import numpy as np
+
+def equation(inputs: dict) -> np.ndarray:
+    """
+    Predict the insurance surrender value.
+
+    Args:
+        inputs (dict): Feature dictionary with keys x0 through x10.
+            x0  : interest rate
+            x1  : mathematical reserve (€)
+            x2  : profit-sharing bonus (€)
+            x3  : guaranteed future reserve (€)
+            x4  : additional bonus reserve (€)
+            x5  : age at issue
+            x6  : current age
+            x7  : elapsed duration (years)
+            x8  : rider premium (€)
+            x9  : surrender type (0=full, 1=partial)
+            x10 : contract type (1, 5, 8, 14)
+
+    Returns:
+        np.ndarray: Predicted surrender values (€).
+    """
+    x0  = inputs['x0']
+    x1  = inputs['x1']
+    x2  = inputs['x2']
+    x3  = inputs['x3']
+    x4  = inputs['x4']
+    x5  = inputs['x5']
+    x6  = inputs['x6']
+    x7  = inputs['x7']
+    x8  = inputs['x8']
+    x9  = inputs['x9']
+    x10 = inputs['x10']
+
+    # TODO: implement — use np.where() for branches, np.maximum() for the guarantee floor
+    return x1
